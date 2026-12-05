@@ -19,6 +19,8 @@ data class AnnualReport(
     val totalMinutes: Int,
     val averageRating: Double,
     val topGenres: List<Pair<String, Int>>,
+    /** 12 个元素，下标 0 表示 1 月。 */
+    val monthlyCounts: List<Int>,
     val busiestMonth: Int?,
     val longestStreakDays: Int,
     val insights: List<String>
@@ -43,6 +45,7 @@ object AnnualReportGenerator {
                 totalMinutes = 0,
                 averageRating = 0.0,
                 topGenres = emptyList(),
+                monthlyCounts = List(12) { 0 },
                 busiestMonth = null,
                 longestStreakDays = 0,
                 insights = listOf("今年还没有观影记录，先从看单里挑一部开始吧。")
@@ -62,10 +65,17 @@ object AnnualReportGenerator {
             .take(3)
             .map { it.key to it.value }
 
-        val monthCounts = inYear
-            .groupingBy { LocalDate.ofEpochDay(it.watchedEpochDay).monthValue }
-            .eachCount()
-        val busiestMonth = monthCounts.maxByOrNull { it.value }?.key
+        val monthlyCounts = MutableList(12) { 0 }
+        inYear.forEach { record ->
+            val month = LocalDate.ofEpochDay(record.watchedEpochDay).monthValue
+            monthlyCounts[month - 1]++
+        }
+        val busiestMonth = monthlyCounts
+            .withIndex()
+            .maxByOrNull { it.value }
+            ?.takeIf { it.value > 0 }
+            ?.index
+            ?.plus(1)
 
         val longestStreak = longestStreak(inYear.map { it.watchedEpochDay })
 
@@ -85,6 +95,7 @@ object AnnualReportGenerator {
             totalMinutes = totalMinutes,
             averageRating = averageRating,
             topGenres = topGenres,
+            monthlyCounts = monthlyCounts,
             busiestMonth = busiestMonth,
             longestStreakDays = longestStreak,
             insights = insights

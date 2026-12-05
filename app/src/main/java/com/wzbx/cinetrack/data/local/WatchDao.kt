@@ -10,14 +10,8 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface WatchDao {
 
-    @Query("SELECT * FROM movies ORDER BY voteAverage DESC")
-    fun observeMovies(): Flow<List<MovieEntity>>
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertMovies(movies: List<MovieEntity>)
-
-    @Query("SELECT COUNT(*) FROM movies")
-    suspend fun movieCount(): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertEntry(entry: WatchEntryEntity): Long
@@ -37,4 +31,28 @@ interface WatchDao {
 
     @Query("DELETE FROM watch_entries WHERE movieId = :movieId")
     suspend fun removeByMovieId(movieId: Long)
+
+    /**
+     * 找出看单里「还没看过、且在上映窗口内」的影片。
+     *
+     * 日期存的是 yyyy-MM-dd 字符串，交给 SQLite 的 date() 函数比较，
+     * 比在 Kotlin 里自己解析更省事，也能用上索引。
+     */
+    @Query(
+        """
+        SELECT m.* FROM movies m
+        INNER JOIN watch_entries w ON w.movieId = m.id
+        WHERE w.status != 'WATCHED'
+          AND m.releaseDate IS NOT NULL
+          AND date(m.releaseDate) BETWEEN date(:fromDay) AND date(:toDay)
+        ORDER BY date(m.releaseDate) ASC
+        """
+    )
+    suspend fun findUpcoming(fromDay: String, toDay: String): List<MovieEntity>
+
+    @Query("SELECT COUNT(*) FROM reminder_log WHERE movieId = :movieId AND notifiedOn = :day")
+    suspend fun reminderCount(movieId: Long, day: String): Int
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertReminderLog(log: ReminderLogEntity)
 }

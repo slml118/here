@@ -6,6 +6,7 @@ import com.wzbx.cinetrack.data.local.WatchEntryEntity
 import com.wzbx.cinetrack.data.local.WatchItem
 import com.wzbx.cinetrack.data.local.WatchStatus
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /**
  * 看单仓库：界面只跟它打交道，不直接碰 DAO 和 Room。
@@ -13,6 +14,12 @@ import kotlinx.coroutines.flow.Flow
 class WatchRepository(private val dao: WatchDao) {
 
     fun observeWatchlist(): Flow<List<WatchItem>> = dao.observeWatchlist()
+
+    /** 只看「看过」的记录，年度报告的数据源。 */
+    fun observeWatched(): Flow<List<WatchItem>> =
+        dao.observeWatchlist().map { items ->
+            items.filter { it.entry.status == WatchStatus.WATCHED }
+        }
 
     fun observeWatchlistMovieIds(): Flow<List<Long>> = dao.observeWatchlistMovieIds()
 

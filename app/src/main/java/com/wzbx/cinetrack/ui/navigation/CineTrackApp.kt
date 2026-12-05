@@ -12,6 +12,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -43,14 +44,26 @@ private val tabs = listOf(
 /**
  * App 骨架：底部四个 tab + 详情页。
  *
- * 详情页不在底部导航里，但同属一个 NavHost，
- * 返回栈由 Navigation 统一管理，从搜索页和发现页都能进去。
+ * [pendingMovieId] 来自通知点击，非空时跳一次详情页，跳完回调清掉，
+ * 避免用户手动返回后又被弹回详情。
  */
 @Composable
-fun CineTrackApp() {
+fun CineTrackApp(
+    pendingMovieId: Long? = null,
+    onPendingMovieConsumed: () -> Unit = {}
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+
+    LaunchedEffect(pendingMovieId) {
+        if (pendingMovieId != null && pendingMovieId > 0) {
+            navController.navigate("detail/$pendingMovieId") {
+                launchSingleTop = true
+            }
+            onPendingMovieConsumed()
+        }
+    }
 
     Scaffold(
         bottomBar = {

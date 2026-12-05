@@ -1,5 +1,12 @@
 package com.wzbx.cinetrack.ui.screens
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,28 +16,41 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.wzbx.cinetrack.data.local.WatchItem
 import com.wzbx.cinetrack.data.local.WatchStatus
+import com.wzbx.cinetrack.notify.NotificationHelper
 import com.wzbx.cinetrack.ui.components.ScreenHeader
 import com.wzbx.cinetrack.ui.components.StateContainer
 import com.wzbx.cinetrack.ui.components.UiState
 import com.wzbx.cinetrack.ui.watchlist.WatchlistViewModel
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 /**
  * 我的看单：读数据库，支持推进状态和移除。
  *
- * 空态时底部给一个明确的下一步按钮，而不是让用户对着空白页发呆。
+ * 通知权限被拒绝时顶部会出现一条提示，并在列表项上直接标出「N 天后上映」——
+ * 没有通知也能看到提醒，功能不残缺。
  */
 @Composable
 fun WatchlistScreen(
@@ -49,6 +69,9 @@ fun WatchlistScreen(
             title = "我的看单",
             subtitle = "想看 / 在看 / 看过"
         )
+
+        NotificationBanner()
+
         StateContainer(
             state = state,
             modifier = Modifier.weight(1f),
@@ -68,14 +91,75 @@ fun WatchlistScreen(
                 }
             }
         }
+
         if (state is UiState.Empty) {
-            androidx.compose.material3.Button(
+            Button(
                 onClick = onGoDiscover,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp)
             ) {
                 Text("去发现页看看")
+            }
+        }
+    }
+}
+
+@Composable
+private fun NotificationBanner() {
+    val context = LocalContext.current
+    var canPost by remember { mutableStateOf(NotificationHelper.canPost(context)) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { canPost = NotificationHelper.canPost(context) }
+
+    // 从系统设置页返回后重新检查一次，避免状态停留在旧值。
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        canPost = NotificationHelper.canPost(context)
+    }
+
+    if (canPost) return
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                text = "通知未开启",
+                style = MaterialTheme.typography.titleSmall
+            )
+            Text(
+                text = "上映提醒目前只显示在应用内。开启通知后，影片快上映时会收到提醒。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            TextButton(
+                onClick = {
+                    val needsRuntimePermission =
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                            ContextCompat.checkSelfPermission(
+                                context,
+                                Manifest.permission.POST_NOTIFICATIONS
+                            ) != PackageManager.PERMISSION_GRANTED
+
+                    if (needsRuntimePermission) {
+                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        // 系统总开关被关掉，只能跳设置页。
+                        context.startActivity(
+                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                        )
+                    }
+                }
+            ) {
+                Text("开启通知")
             }
         }
     }
@@ -102,6 +186,21 @@ private fun WatchlistRow(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
+                val daysUntil = remember(item.movie.releaseDate) {
+                    item.movie.releaseDate?.let { date ->
+                        runCatching {
+                            ChronoUnit.DAYS.between(LocalDate.now(), LocalDate.parse(date)).toInt()
+                        }.getOrNull()
+                    }
+                }
+                if (daysUntil != null && daysUntil in 0..3) {
+                    Text(
+                        text = if (daysUntil == 0) "今天上映" else "$daysUntil 天后上映",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
             TextButton(onClick = onAdvance) {
                 Text(nextActionLabel(item.entry.status))

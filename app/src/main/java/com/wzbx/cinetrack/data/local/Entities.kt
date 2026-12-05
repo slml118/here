@@ -17,8 +17,7 @@ enum class WatchStatus(val label: String) {
 /**
  * 影片表。
  *
- * 阶段 B 的数据来自内置片库，阶段 C 接 TMDB 后主键继续用对方的 id，
- * 这样重复加入同一部片不会产生两条记录。
+ * 主键直接用 TMDB 的 id，重复加入同一部片不会产生两条记录。
  */
 @Entity(tableName = "movies")
 data class MovieEntity(
@@ -38,7 +37,7 @@ data class MovieEntity(
  * 看单表。
  *
  * 一部影片在看单里只允许有一条记录（movieId 唯一），
- * 状态变化是更新而不是再插一条，避免出现「同一部片既是想看又是看过」。
+ * 状态变化是更新而不是再插一条。
  */
 @Entity(
     tableName = "watch_entries",
@@ -60,6 +59,24 @@ data class WatchEntryEntity(
     val note: String = "",
     val addedAt: Long,
     val updatedAt: Long
+)
+
+/**
+ * 提醒发送记录。
+ *
+ * 作用只有一个：同一部片同一天只提醒一次。
+ * Worker 是「至少执行一次」的，没有这张表，改个系统时间或重试就会重复弹通知。
+ */
+@Entity(
+    tableName = "reminder_log",
+    indices = [Index(value = ["movieId", "notifiedOn"], unique = true)]
+)
+data class ReminderLogEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val movieId: Long,
+    /** 发送日期，yyyy-MM-dd。 */
+    val notifiedOn: String,
+    val createdAt: Long
 )
 
 /** 看单条目 + 影片信息，界面直接消费这个对象。 */
