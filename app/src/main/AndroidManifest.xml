@@ -23,6 +23,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- 给伴生小组件读取看单用；只读，数据非敏感，所以不设权限 -->
+        <provider
+            android:name=".provider.WatchlistProvider"
+            android:authorities="com.wzbx.cinetrack.provider"
+            android:exported="true" />
     </application>
 
 </manifest>

@@ -23,3 +23,4 @@ dependencyResolutionManagement {
 rootProject.name = "CineTrack"
 include(":app")
 include(":algorithm")
+include(":companion")

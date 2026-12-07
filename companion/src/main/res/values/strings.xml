@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">影迹倒计时</string>
+    <string name="widget_description">在桌面显示看单里下一部要上映的影片</string>
+    <string name="home_title">影迹倒计时</string>
+    <string name="home_subtitle">桌面小组件：抬头就能看见下一部待映影片</string>
+    <string name="label_source">数据来源</string>
+    <string name="btn_refresh">立即刷新</string>
+    <string name="btn_open_main">打开影迹主 App</string>
+    <string name="hint_add_widget">长按桌面空白处 → 小组件 → 找到「影迹倒计时」拖到桌面</string>
+</resources>
