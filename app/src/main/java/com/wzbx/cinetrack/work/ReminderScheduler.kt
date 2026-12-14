@@ -41,6 +41,17 @@ object ReminderScheduler {
         manager.enqueueUniqueWork(UNIQUE_CATCH_UP, ExistingWorkPolicy.KEEP, catchUp)
     }
 
+    /**
+     * 用户改了提醒天数后立刻重跑一次，不用等到第二天 20:00。
+     * 同一天已经提醒过的影片由 reminder_log 挡住，不会重复通知。
+     */
+    fun triggerCheck(context: Context) {
+        NotificationHelper.ensureChannel(context)
+        val request = OneTimeWorkRequestBuilder<ReleaseReminderWorker>().build()
+        WorkManager.getInstance(context)
+            .enqueueUniqueWork(UNIQUE_CATCH_UP, ExistingWorkPolicy.REPLACE, request)
+    }
+
     /** 距离下一个 20:00 还有多少毫秒。 */
     private fun millisUntilNextRemindTime(): Long {
         val now = LocalDateTime.now()

@@ -3,9 +3,11 @@ package com.wzbx.cinetrack.work
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.wzbx.cinetrack.CineTrackApplication
 import com.wzbx.cinetrack.data.local.CineTrackDatabase
 import com.wzbx.cinetrack.data.local.ReminderLogEntity
 import com.wzbx.cinetrack.notify.NotificationHelper
+import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -25,10 +27,14 @@ class ReleaseReminderWorker(
         val dao = CineTrackDatabase.get(applicationContext).watchDao()
         val today = LocalDate.now()
 
+        // 提前天数由用户在设置里选择（3 / 7 / 30），默认 3 天。
+        val windowDays = (applicationContext as CineTrackApplication)
+            .settings.reminderDays.first().toLong()
+
         val upcoming = runCatching {
             dao.findUpcoming(
                 fromDay = today.toString(),
-                toDay = today.plusDays(WINDOW_DAYS).toString()
+                toDay = today.plusDays(windowDays).toString()
             )
         }.getOrElse { return Result.retry() }
 
@@ -57,10 +63,5 @@ class ReleaseReminderWorker(
             )
         }
         return Result.success()
-    }
-
-    companion object {
-        /** 提前几天提醒。 */
-        const val WINDOW_DAYS = 3L
     }
 }

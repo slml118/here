@@ -1,6 +1,7 @@
 package com.wzbx.cinetrack
 
 import android.app.Application
+import com.wzbx.cinetrack.data.SettingsRepository
 import com.wzbx.cinetrack.data.WatchRepository
 import com.wzbx.cinetrack.data.local.CineTrackDatabase
 import com.wzbx.cinetrack.work.ReminderScheduler
@@ -16,6 +17,8 @@ class CineTrackApplication : Application() {
     val repository: WatchRepository by lazy {
         WatchRepository(CineTrackDatabase.get(this).watchDao())
     }
+
+    val settings: SettingsRepository by lazy { SettingsRepository(this) }
 
     /**
      * 进程级协程作用域：用在「页面关闭后还得把写库做完」的场景，

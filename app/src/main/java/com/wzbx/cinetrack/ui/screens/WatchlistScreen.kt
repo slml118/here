@@ -17,10 +17,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,6 +39,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.wzbx.cinetrack.data.SettingsRepository
 import com.wzbx.cinetrack.data.local.WatchItem
 import com.wzbx.cinetrack.data.local.WatchStatus
 import com.wzbx.cinetrack.notify.NotificationHelper
@@ -61,6 +64,7 @@ fun WatchlistScreen(
     viewModel: WatchlistViewModel = viewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val reminderDays by viewModel.reminderDays.collectAsStateWithLifecycle()
 
     Column(
         modifier = modifier
@@ -73,6 +77,8 @@ fun WatchlistScreen(
         )
 
         NotificationBanner()
+
+        ReminderWindowRow(days = reminderDays, onSelect = viewModel::setReminderDays)
 
         StateContainer(
             state = state,
@@ -87,6 +93,7 @@ fun WatchlistScreen(
                 items(items, key = { it.entry.id }) { item ->
                     WatchlistRow(
                         item = item,
+                        windowDays = reminderDays,
                         onClick = { onMovieClick(item.movie.id) },
                         onAdvance = { viewModel.advanceStatus(item) },
                         onRemove = { viewModel.remove(item.movie.id) }
@@ -169,8 +176,63 @@ private fun NotificationBanner() {
 }
 
 @Composable
+private fun ReminderWindowRow(days: Int, onSelect: (Int) -> Unit) {
+    var showDialog by remember { mutableStateOf(false) }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = "上映提醒",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        TextButton(onClick = { showDialog = true }) {
+            Text("提前 $days 天 ▾")
+        }
+    }
+
+    if (showDialog) {
+        AlertDialog(
+            onDismissRequest = { showDialog = false },
+            title = { Text("提前几天提醒上映") },
+            text = {
+                Column {
+                    SettingsRepository.ALLOWED_DAYS.forEach { option ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    showDialog = false
+                                    onSelect(option)
+                                },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = option == days,
+                                onClick = {
+                                    showDialog = false
+                                    onSelect(option)
+                                }
+                            )
+                            Text("提前 $option 天")
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showDialog = false }) { Text("取消") }
+            }
+        )
+    }
+}
+
+@Composable
 private fun WatchlistRow(
     item: WatchItem,
+    windowDays: Int,
     onClick: () -> Unit,
     onAdvance: () -> Unit,
     onRemove: () -> Unit
@@ -202,7 +264,7 @@ private fun WatchlistRow(
                         }.getOrNull()
                     }
                 }
-                if (daysUntil != null && daysUntil in 0..3) {
+                if (daysUntil != null && daysUntil in 0..windowDays) {
                     Text(
                         text = if (daysUntil == 0) "今天上映" else "$daysUntil 天后上映",
                         style = MaterialTheme.typography.labelMedium,
