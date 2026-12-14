@@ -59,4 +59,15 @@ class WatchRepository(private val dao: WatchDao) {
         }
         dao.updateStatus(id, next, System.currentTimeMillis())
     }
+
+    /**
+     * 从看单点进详情、看完返回后调用：把状态直接改成「看过」。
+     *
+     * 不在看单里就不动；已经是「看过」就不重复写，避免覆盖更新时间。
+     */
+    suspend fun markWatchedIfInList(movieId: Long) {
+        val entry = dao.findEntry(movieId) ?: return
+        if (entry.status == WatchStatus.WATCHED) return
+        dao.updateStatus(entry.id, WatchStatus.WATCHED, System.currentTimeMillis())
+    }
 }

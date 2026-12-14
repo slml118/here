@@ -7,6 +7,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -55,6 +56,7 @@ import java.time.temporal.ChronoUnit
 @Composable
 fun WatchlistScreen(
     onGoDiscover: () -> Unit,
+    onMovieClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: WatchlistViewModel = viewModel()
 ) {
@@ -85,6 +87,7 @@ fun WatchlistScreen(
                 items(items, key = { it.entry.id }) { item ->
                     WatchlistRow(
                         item = item,
+                        onClick = { onMovieClick(item.movie.id) },
                         onAdvance = { viewModel.advanceStatus(item) },
                         onRemove = { viewModel.remove(item.movie.id) }
                     )
@@ -168,10 +171,15 @@ private fun NotificationBanner() {
 @Composable
 private fun WatchlistRow(
     item: WatchItem,
+    onClick: () -> Unit,
     onAdvance: () -> Unit,
     onRemove: () -> Unit
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+    ) {
         Row(
             modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically

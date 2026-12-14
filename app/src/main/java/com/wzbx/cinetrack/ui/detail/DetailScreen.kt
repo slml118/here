@@ -14,28 +14,45 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import com.wzbx.cinetrack.CineTrackApplication
 import com.wzbx.cinetrack.ui.components.StateContainer
+import kotlinx.coroutines.launch
 
 /**
  * 影片详情：从列表点进来，展示简介并支持加入看单。
+ *
+ * [fromWatchlist] 为 true 表示是从看单点进来的：离开详情页时把该影片标成「看过」。
  */
 @Composable
 fun DetailScreen(
     movieId: Long,
     onBack: () -> Unit,
+    fromWatchlist: Boolean = false,
     modifier: Modifier = Modifier,
     viewModel: DetailViewModel = viewModel()
 ) {
     LaunchedEffect(movieId) { viewModel.load(movieId) }
+
+    val app = LocalContext.current.applicationContext as? CineTrackApplication
+    if (fromWatchlist && app != null) {
+        // 用 DisposableEffect 而不是按钮回调：系统返回手势/底部 tab 切走也会触发。
+        DisposableEffect(movieId) {
+            onDispose {
+                app.appScope.launch { app.repository.markWatchedIfInList(movieId) }
+            }
+        }
+    }
 
     val state by viewModel.state.collectAsStateWithLifecycle()
     val inWatchlist by viewModel.inWatchlist.collectAsStateWithLifecycle()

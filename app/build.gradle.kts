@@ -7,8 +7,7 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// 从 local.properties 读 TMDB Key，进 BuildConfig，不写死在源码里。
-// local.properties 已被 .gitignore 排除，密钥不会进仓库。
+// Read TMDB API key from local.properties into BuildConfig (never commit the key).
 val localProps = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) file.inputStream().use { load(it) }
@@ -25,8 +24,8 @@ android {
         applicationId = "com.wzbx.cinetrack"
         minSdk = 26
         targetSdk = 37
-        versionCode = 6
-        versionName = "0.6.0"
+        versionCode = 7
+        versionName = "0.7.0"
 
         buildConfigField("String", "TMDB_API_KEY", "\"$tmdbApiKey\"")
         buildConfigField("String", "TMDB_BASE_URL", "\"https://api.themoviedb.org/3/\"")
@@ -44,14 +43,14 @@ android {
     }
 }
 
-// 显式钉住 JVM 目标，避免跟随高版本 JDK 自动推断出 JVM_24 之类的目标。
+// Pin JVM target explicitly so a newer JDK does not push Kotlin to JVM_24.
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
 
-// 导出 Room 的 schema，数据库结构变更时有据可查（也是文档里的素材）。
+// Export Room schema for documentation and migrations.
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }

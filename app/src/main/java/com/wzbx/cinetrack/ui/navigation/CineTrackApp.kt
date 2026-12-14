@@ -107,17 +107,29 @@ fun CineTrackApp(
             }
 
             composable("watchlist") {
-                WatchlistScreen(onGoDiscover = { navController.navigate("discover") })
+                WatchlistScreen(
+                    onGoDiscover = { navController.navigate("discover") },
+                    onMovieClick = { movieId ->
+                        navController.navigate("detail/$movieId?fromWatchlist=true")
+                    }
+                )
             }
 
             composable("report") { ReportScreen() }
 
             composable(
-                route = "detail/{movieId}",
-                arguments = listOf(navArgument("movieId") { type = NavType.LongType })
+                route = "detail/{movieId}?fromWatchlist={fromWatchlist}",
+                arguments = listOf(
+                    navArgument("movieId") { type = NavType.LongType },
+                    navArgument("fromWatchlist") {
+                        type = NavType.BoolType
+                        defaultValue = false
+                    }
+                )
             ) { entry ->
                 DetailScreen(
                     movieId = entry.arguments?.getLong("movieId") ?: 0L,
+                    fromWatchlist = entry.arguments?.getBoolean("fromWatchlist") ?: false,
                     onBack = { navController.popBackStack() }
                 )
             }
