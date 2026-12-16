@@ -29,6 +29,9 @@ interface WatchDao {
     @Query("UPDATE watch_entries SET status = :status, updatedAt = :now WHERE id = :id")
     suspend fun updateStatus(id: Long, status: WatchStatus, now: Long)
 
+    @Query("UPDATE watch_entries SET rating = :rating, note = :note, updatedAt = :now WHERE movieId = :movieId")
+    suspend fun updateRatingAndNote(movieId: Long, rating: Double?, note: String, now: Long)
+
     @Query("DELETE FROM watch_entries WHERE movieId = :movieId")
     suspend fun removeByMovieId(movieId: Long)
 

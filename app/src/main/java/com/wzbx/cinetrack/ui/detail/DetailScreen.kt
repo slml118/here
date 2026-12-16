@@ -1,6 +1,7 @@
 package com.wzbx.cinetrack.ui.detail
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
@@ -56,6 +59,8 @@ fun DetailScreen(
 
     val state by viewModel.state.collectAsStateWithLifecycle()
     val inWatchlist by viewModel.inWatchlist.collectAsStateWithLifecycle()
+    val rating by viewModel.rating.collectAsStateWithLifecycle()
+    val note by viewModel.note.collectAsStateWithLifecycle()
 
     Column(modifier = modifier.fillMaxSize()) {
         TextButton(
@@ -124,6 +129,40 @@ fun DetailScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(if (inWatchlist) "已在看单" else "加入看单")
+                }
+
+                if (inWatchlist) {
+                    Spacer(Modifier.height(24.dp))
+                    Text(text = "我的评分", style = MaterialTheme.typography.titleMedium)
+
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        (1..5).forEach { star ->
+                            val filled = star.toDouble() <= (rating ?: 0.0)
+                            TextButton(onClick = { viewModel.setRating(star.toDouble()) }) {
+                                Text(
+                                    text = if (filled) "★" else "☆",
+                                    fontSize = 24.sp,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = note,
+                        onValueChange = viewModel::setNote,
+                        label = { Text("备注") },
+                        modifier = Modifier.fillMaxWidth(),
+                        maxLines = 3
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Button(
+                        onClick = viewModel::saveNote,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("保存备注")
+                    }
                 }
                 Spacer(Modifier.height(24.dp))
             }

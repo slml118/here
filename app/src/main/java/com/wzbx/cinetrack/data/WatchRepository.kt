@@ -25,6 +25,14 @@ class WatchRepository(private val dao: WatchDao) {
 
     suspend fun isInWatchlist(movieId: Long): Boolean = dao.findEntry(movieId) != null
 
+    suspend fun findEntry(movieId: Long): WatchEntryEntity? = dao.findEntry(movieId)
+
+    /** 给看单里的影片打分和写备注；不在看单里就不处理。 */
+    suspend fun updateRatingAndNote(movieId: Long, rating: Double?, note: String) {
+        if (dao.findEntry(movieId) == null) return
+        dao.updateRatingAndNote(movieId, rating, note, System.currentTimeMillis())
+    }
+
     /**
      * 加入看单。
      *

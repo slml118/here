@@ -292,6 +292,14 @@ private fun WatchlistRow(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                val myRating = item.entry.rating
+                if (myRating != null) {
+                    Text(
+                        text = "我的评分：★ %.1f".format(myRating),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
 
                 val daysUntil = remember(item.movie.releaseDate) {
                     item.movie.releaseDate?.let { date ->
