@@ -6,11 +6,14 @@ import androidx.lifecycle.viewModelScope
 import com.wzbx.cinetrack.CineTrackApplication
 import com.wzbx.cinetrack.data.SettingsRepository
 import com.wzbx.cinetrack.data.local.WatchItem
+import com.wzbx.cinetrack.data.local.WatchStatus
 import com.wzbx.cinetrack.ui.components.UiState
 import com.wzbx.cinetrack.work.ReminderScheduler
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -19,13 +22,23 @@ class WatchlistViewModel(application: Application) : AndroidViewModel(applicatio
     private val repository = (application as CineTrackApplication).repository
     private val settings = (application as CineTrackApplication).settings
 
-    val state: StateFlow<UiState<List<WatchItem>>> = repository.observeWatchlist()
-        .map { items -> if (items.isEmpty()) UiState.Empty else UiState.Success(items) }
-        .stateIn(
+    /** 当前筛选的状态；null 表示「全部」。 */
+    private val _filter = MutableStateFlow<WatchStatus?>(null)
+    val filter: StateFlow<WatchStatus?> = _filter.asStateFlow()
+
+    val state: StateFlow<UiState<List<WatchItem>>> =
+        combine(repository.observeWatchlist(), _filter) { items, status ->
+            val filtered = if (status == null) items else items.filter { it.entry.status == status }
+            if (filtered.isEmpty()) UiState.Empty else UiState.Success(filtered)
+        }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = UiState.Loading
         )
+
+    fun setFilter(status: WatchStatus?) {
+        _filter.value = status
+    }
 
     /** 提醒提前天数，设置页和 Worker 读的是同一个 DataStore。 */
     val reminderDays: StateFlow<Int> = settings.reminderDays

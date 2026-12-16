@@ -8,6 +8,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,10 +18,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -65,6 +68,7 @@ fun WatchlistScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val reminderDays by viewModel.reminderDays.collectAsStateWithLifecycle()
+    val filter by viewModel.filter.collectAsStateWithLifecycle()
 
     Column(
         modifier = modifier
@@ -80,10 +84,16 @@ fun WatchlistScreen(
 
         ReminderWindowRow(days = reminderDays, onSelect = viewModel::setReminderDays)
 
+        FilterRow(selected = filter, onSelect = viewModel::setFilter)
+
         StateContainer(
             state = state,
             modifier = Modifier.weight(1f),
-            emptyText = "看单还是空的。去发现页挑一部，加入后这里会立刻出现。"
+            emptyText = if (filter == null) {
+                "看单还是空的。去发现页挑一部，加入后这里会立刻出现。"
+            } else {
+                "「${filter?.label}」分组下还没有影片"
+            }
         ) { items ->
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -104,12 +114,14 @@ fun WatchlistScreen(
 
         if (state is UiState.Empty) {
             Button(
-                onClick = onGoDiscover,
+                onClick = {
+                    if (filter == null) onGoDiscover() else viewModel.setFilter(null)
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp)
             ) {
-                Text("去发现页看看")
+                Text(if (filter == null) "去发现页看看" else "查看全部")
             }
         }
     }
@@ -171,6 +183,30 @@ private fun NotificationBanner() {
             ) {
                 Text("开启通知")
             }
+        }
+    }
+}
+
+@Composable
+private fun FilterRow(selected: WatchStatus?, onSelect: (WatchStatus?) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        FilterChip(
+            selected = selected == null,
+            onClick = { onSelect(null) },
+            label = { Text("全部") }
+        )
+        WatchStatus.entries.forEach { status ->
+            FilterChip(
+                selected = selected == status,
+                onClick = { onSelect(status) },
+                label = { Text(status.label) }
+            )
         }
     }
 }

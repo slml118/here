@@ -1,9 +1,12 @@
 package com.wzbx.cinetrack.companion.widget
 
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.widget.RemoteViews
+import com.wzbx.cinetrack.companion.HomeActivity
 import com.wzbx.cinetrack.companion.R
 import com.wzbx.cinetrack.companion.data.UpcomingMovie
 import com.wzbx.cinetrack.companion.data.WatchlistClient
@@ -54,6 +57,35 @@ object WidgetRenderer {
             R.id.widgetSource,
             if (movie.fromMainApp) "来自影迹看单" else "内置示例"
         )
+        views.setOnClickPendingIntent(R.id.widgetRoot, clickIntent(context, movie))
         return views
     }
+
+    /**
+     * 点小组件：有主 App 且知道影片 id 就打开主 App 的详情页，
+     * 否则打开伴生模块自己的页面（没装主 App 也不能点完没反应）。
+     */
+    private fun clickIntent(context: Context, movie: UpcomingMovie): PendingIntent {
+        val intent = if (movie.fromMainApp && movie.movieId != null) {
+            Intent().apply {
+                setClassName(MAIN_PACKAGE, MAIN_ACTIVITY)
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(EXTRA_MOVIE_ID, movie.movieId)
+            }
+        } else {
+            Intent(context, HomeActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+        }
+        return PendingIntent.getActivity(
+            context,
+            (movie.movieId ?: 0L).toInt(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private const val MAIN_PACKAGE = "com.wzbx.cinetrack"
+    private const val MAIN_ACTIVITY = "com.wzbx.cinetrack.MainActivity"
+    private const val EXTRA_MOVIE_ID = "extra_movie_id"
 }
