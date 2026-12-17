@@ -1,6 +1,7 @@
 package com.wzbx.cinetrack.data
 
 import com.wzbx.cinetrack.data.local.MovieEntity
+import com.wzbx.cinetrack.data.local.SearchHistoryEntity
 import com.wzbx.cinetrack.data.local.WatchDao
 import com.wzbx.cinetrack.data.local.WatchEntryEntity
 import com.wzbx.cinetrack.data.local.WatchItem
@@ -57,6 +58,19 @@ class WatchRepository(private val dao: WatchDao) {
     suspend fun removeFromWatchlist(movieId: Long) {
         dao.removeByMovieId(movieId)
     }
+
+    /** 搜索历史：同一关键词只保留一条，最新的排前面，最多 10 条。 */
+    fun observeSearchHistory(): Flow<List<SearchHistoryEntity>> = dao.observeSearchHistory()
+
+    suspend fun saveSearchHistory(keyword: String) {
+        val trimmed = keyword.trim()
+        if (trimmed.isEmpty()) return
+        dao.upsertSearchHistory(
+            SearchHistoryEntity(keyword = trimmed, searchedAt = System.currentTimeMillis())
+        )
+    }
+
+    suspend fun clearSearchHistory() = dao.clearSearchHistory()
 
     /** 状态按 想看 → 在看 → 看过 → 想看 循环，按钮点一下就推进一格。 */
     suspend fun advanceStatus(id: Long, current: WatchStatus) {

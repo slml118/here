@@ -3,13 +3,17 @@ package com.wzbx.cinetrack.ui.search
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.wzbx.cinetrack.CineTrackApplication
 import com.wzbx.cinetrack.data.MovieRepository
 import com.wzbx.cinetrack.ui.components.UiState
 import com.wzbx.cinetrack.ui.discover.toFriendlyMessage
 import com.wzbx.cinetrack.ui.model.MovieUi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
@@ -21,6 +25,16 @@ import kotlinx.coroutines.launch
 class SearchViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = MovieRepository()
+    private val watchRepository = (application as CineTrackApplication).repository
+
+    /** 最近 10 条搜索历史，最新的排前面。 */
+    val history: StateFlow<List<String>> = watchRepository.observeSearchHistory()
+        .map { list -> list.map { it.keyword } }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList()
+        )
 
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
@@ -60,6 +74,8 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             runCatching { repository.search(currentQuery, page = 1) }
                 .onSuccess { result ->
+                    // 搜索成功才记入历史，避免网络失败的关键词污染历史。
+                    viewModelScope.launch { watchRepository.saveSearchHistory(currentQuery) }
                     page = result.page
                     endReached = result.movies.isEmpty() || result.page >= result.totalPages
                     _state.value = if (result.movies.isEmpty()) {
@@ -100,4 +116,14 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
 
     /** 点「重试」时重新搜当前关键词。 */
     fun retry() = search()
+
+    /** 点击历史关键词：填入输入框并立刻搜索。 */
+    fun searchFromHistory(keyword: String) {
+        _query.value = keyword
+        search()
+    }
+
+    fun clearHistory() {
+        viewModelScope.launch { watchRepository.clearSearchHistory() }
+    }
 }

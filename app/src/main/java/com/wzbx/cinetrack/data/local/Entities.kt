@@ -79,6 +79,17 @@ data class ReminderLogEntity(
     val createdAt: Long
 )
 
+/**
+ * 搜索历史。
+ *
+ * 关键词直接做主键：重复搜索同一个词只更新时间、不会出现两条。
+ */
+@Entity(tableName = "search_history")
+data class SearchHistoryEntity(
+    @PrimaryKey val keyword: String,
+    val searchedAt: Long
+)
+
 /** 看单条目 + 影片信息，界面直接消费这个对象。 */
 data class WatchItem(
     @Embedded val entry: WatchEntryEntity,

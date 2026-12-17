@@ -58,4 +58,13 @@ interface WatchDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertReminderLog(log: ReminderLogEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertSearchHistory(item: SearchHistoryEntity)
+
+    @Query("SELECT * FROM search_history ORDER BY searchedAt DESC LIMIT 10")
+    fun observeSearchHistory(): Flow<List<SearchHistoryEntity>>
+
+    @Query("DELETE FROM search_history")
+    suspend fun clearSearchHistory()
 }

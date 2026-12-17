@@ -9,8 +9,13 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [MovieEntity::class, WatchEntryEntity::class, ReminderLogEntity::class],
-    version = 2,
+    entities = [
+        MovieEntity::class,
+        WatchEntryEntity::class,
+        ReminderLogEntity::class,
+        SearchHistoryEntity::class
+    ],
+    version = 3,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -43,6 +48,21 @@ abstract class CineTrackDatabase : RoomDatabase() {
             }
         }
 
+        /** v2 → v3：新增搜索历史表。 */
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `search_history` (
+                        `keyword` TEXT NOT NULL,
+                        `searchedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`keyword`)
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         /**
          * 双检锁单例：数据库连接很贵，整个进程只应该有一份；
          * 用 applicationContext 避免持有 Activity 导致内存泄漏。
@@ -54,7 +74,7 @@ abstract class CineTrackDatabase : RoomDatabase() {
                     CineTrackDatabase::class.java,
                     "cinetrack.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { instance = it }
             }
