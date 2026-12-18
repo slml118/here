@@ -8,4 +8,5 @@
     <string name="btn_refresh">立即刷新</string>
     <string name="btn_open_main">打开影迹主 App</string>
     <string name="hint_add_widget">长按桌面空白处 → 小组件 → 找到「影迹倒计时」拖到桌面</string>
+    <string name="watermark">202405100119 吴郑邦轩</string>
 </resources>

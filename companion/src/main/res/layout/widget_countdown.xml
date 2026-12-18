@@ -40,4 +40,15 @@
         android:layout_marginTop="4dp"
         android:textColor="@color/widget_secondary"
         android:textSize="10sp" />
+
+    <TextView
+        android:id="@+id/widgetWatermark"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:alpha="0.6"
+        android:maxLines="1"
+        android:text="@string/watermark"
+        android:textColor="@color/widget_secondary"
+        android:textSize="8sp" />
 </LinearLayout>
