@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -24,6 +25,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.wzbx.cinetrack.ui.detail.DetailScreen
 import com.wzbx.cinetrack.ui.screens.DiscoverScreen
+import com.wzbx.cinetrack.ui.screens.RecommendScreen
 import com.wzbx.cinetrack.ui.screens.ReportScreen
 import com.wzbx.cinetrack.ui.screens.SearchScreen
 import com.wzbx.cinetrack.ui.screens.WatchlistScreen
@@ -38,6 +40,7 @@ private val tabs = listOf(
     BottomTab("discover", "发现", Icons.Filled.Home),
     BottomTab("search", "搜索", Icons.Filled.Search),
     BottomTab("watchlist", "看单", Icons.Filled.Star),
+    BottomTab("recommend", "推荐", Icons.Filled.ThumbUp),
     BottomTab("report", "报告", Icons.Filled.DateRange)
 )
 
@@ -112,6 +115,13 @@ fun CineTrackApp(
                     onMovieClick = { movieId ->
                         navController.navigate("detail/$movieId?fromWatchlist=true")
                     }
+                )
+            }
+
+            composable("recommend") {
+                RecommendScreen(
+                    onMovieClick = { movieId -> navController.navigate("detail/$movieId") },
+                    onGoDiscover = { navController.navigate("discover") }
                 )
             }
 
